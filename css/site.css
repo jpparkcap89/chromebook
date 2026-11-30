@@ -494,3 +494,11 @@ kbd{display:inline-block;padding:0 6px;border-radius:6px;background:#3a3f4b;colo
 .who-txt b{font-size:28px;font-weight:850;color:var(--ink)}
 .who-btns{display:flex;flex-direction:column;align-items:center}
 .who-btns .big-btn{margin:0}
+
+/* 모든 메뉴에서 머리글 높이를 같게: 한 줄 제목 + 왼쪽 위 이름표 높이만큼 자리 확보 → 메뉴 위치가 바뀌지 않음 */
+body main{padding-top:14px}
+.hero{min-height:84px;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.hero .eyebrow{display:none}
+body main .hero h1{font-size:26px;margin:0}
+.hero h1 br{display:none}
+@media (max-width:1000px){ .hero{min-height:0;padding-top:72px} }
