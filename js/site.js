@@ -653,8 +653,12 @@ function renderRecords(){
 // ================= 학생 고르기 =================
 function updateMeChip(){
   const me = REC.me, c = $('meChip');
-  c.hidden = !me;
-  if (me) c.innerHTML = me.guest ? '👤 손님 · <u>이름 고르기</u>' : `👋 ${me.cls ? esc(me.cls) + ' ' : ''}${esc(me.num)}번 ${esc(me.name)} · <u>바꾸기</u>`;
+  // 저학년도 한눈에 보이도록: 이름을 고르기 전에는 크게 반짝이는 버튼, 고른 뒤에는 큰 이름표
+  c.hidden = false;
+  c.classList.toggle('need', !me || !!me.guest);
+  if (!me || me.guest) c.innerHTML = `<span class="me-ico">🙋</span><span class="me-txt">${me ? '<small>지금은 손님이에요</small>' : ''}<b>내 이름 고르기</b></span>`;
+  else c.innerHTML = `<span class="me-av">${esc(String(me.name).slice(-2))}</span><span class="me-txt"><small>${me.cls ? esc(me.cls) + ' ' : ''}${esc(me.num)}번</small><b>${esc(me.name)}</b></span><u>바꾸기</u>`;
+  c.setAttribute('aria-label', !me || me.guest ? '내 이름 고르기' : `${me.name}, 이름 바꾸기`);
 }
 $('meChip').addEventListener('click', openLogin);
 async function openLogin(){
