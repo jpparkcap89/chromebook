@@ -506,3 +506,11 @@ body:not(.teacher) .hero h1 br{display:none}
 /* 잘못 누르면 -5점 */
 .minus-txt{-webkit-text-stroke:0}
 .float-txt small.minus{font-size:26px;font-weight:900;color:#e11d48}
+
+/* 콤보 */
+.combo-now{margin-left:10px;font-style:normal;font-size:15px;font-weight:850;color:#ea580c;background:#fff1e6;border-radius:999px;padding:3px 10px;display:inline-block}
+.combo-now[hidden]{display:none}
+.combo-now.combo-pop{animation:comboBump .25s ease-out}
+@keyframes comboBump{from{transform:scale(1.35)}to{transform:scale(1)}}
+.combo-txt{font-size:34px;-webkit-text-stroke-color:#ea580c}
+.combo-txt small{color:#ea580c}
