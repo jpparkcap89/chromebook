@@ -51,9 +51,19 @@ function json_(o) {
 }
 // 시트 수식으로 읽히지 않도록, 글자 길이도 제한
 function clean_(v, max) {
-  let s = String(v == null ? '' : v).slice(0, max || 40);
+  let s = String(v == null ? '' : v).replace(/^'+/, '').slice(0, max || 40);
   if (/^[=+\-@]/.test(s)) s = "'" + s;
   return s;
+}
+// 학급(예: 1-5)은 항상 글자로 저장 (시트가 날짜로 바꾸지 않도록)
+function text_(v, max) {
+  const s = clean_(v, max);
+  return s && s[0] !== "'" ? "'" + s : s;
+}
+// 이미 날짜로 바뀐 학급은 '1-5' 모양으로 되돌려 읽기
+function cls_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'M-d');
+  return String(v).replace(/^'+/, '');
 }
 function num_(v, lo, hi) {
   const n = Number(v);
@@ -70,7 +80,7 @@ function doPost(e) {
     if (ACTIVITIES.indexOf(d.activity) < 0) return json_({ ok: false });
     sheet_('기록', RECORD_HEADERS).appendRow([
       new Date(),
-      clean_(d.cls, 20),
+      text_(d.cls, 20),
       num_(d.num, 0, 999),
       clean_(d.name, 20),
       d.activity,
@@ -97,19 +107,19 @@ function doGet(e) {
   if (p.action === 'roster') {
     const rows = sheet_('명단', ROSTER_HEADERS).getDataRange().getValues().slice(1)
       .filter(function (r) { return r[0] !== '' && r[1] !== '' && r[2] !== ''; })
-      .map(function (r) { return { cls: String(r[0]), num: r[1], name: String(r[2]) }; });
+      .map(function (r) { return { cls: cls_(r[0]), num: r[1], name: String(r[2]) }; });
     return json_({ roster: rows });
   }
   if (p.action === 'records') {
     const k = teacherKey_();
     if (!k || p.key !== k) return json_({ error: 'key' });
     const rows = sheet_('기록', RECORD_HEADERS).getDataRange().getValues().slice(1).map(function (r) {
-      return { time: r[0] instanceof Date ? r[0].toISOString() : r[0], cls: String(r[1]), num: r[2], name: r[3], activity: r[4], stage: r[5],
+      return { time: r[0] instanceof Date ? r[0].toISOString() : r[0], cls: cls_(r[1]), num: r[2], name: r[3], activity: r[4], stage: r[5],
                stageName: r[6], stars: r[7], acc: r[8], sec: r[9], score: r[10], cpm: r[11] };
     });
     const roster = sheet_('명단', ROSTER_HEADERS).getDataRange().getValues().slice(1)
       .filter(function (r) { return r[0] !== '' && r[1] !== '' && r[2] !== ''; })
-      .map(function (r) { return { cls: String(r[0]), num: r[1], name: String(r[2]) }; });
+      .map(function (r) { return { cls: cls_(r[0]), num: r[1], name: String(r[2]) }; });
     return json_({ records: rows, roster: roster });
   }
   return json_({ ok: true, hello: '크롬북 키보드 교실' });
