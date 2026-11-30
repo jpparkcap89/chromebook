@@ -965,6 +965,13 @@ const GAMES = (() => {
   const S = {running:false, raf:0, last:0, score:0, pts:0, ok:0, ng:0, t0:0};
   // 풍선·두더지는 점수제: 맞히면 +10, 잘못 누르면 -5 (0점 아래로는 내려가지 않아요). S.score는 맞힌 개수(난이도·기록용)
   const HIT = 10, MISS = 5;
+  // 모든 게임은 정해진 시간 동안 점수를 모아요
+  const GAME_TIME = 60;
+  const timeLeft = () => GAME_TIME - (Date.now() - S.t0) / 1000;
+  const timerHud = () => `⏱ ${Math.max(0, Math.ceil(timeLeft()))}초`;
+  let lastSec = -1;
+  // 남은 시간을 HUD에 보여 주고, 시간이 다 되면 게임을 끝냅니다 (끝났으면 true)
+  function timeUp(){ const sec = Math.ceil(timeLeft()); if (sec !== lastSec){ lastSec = sec; setHud(timerHud()); } if (timeLeft() <= 0){ stop(true); return true; } return false; }
   const usesPts = () => !!(G[current] && G[current].points);
   const shown = () => usesPts() ? S.pts : S.score;
   function gain(){ S.pts += HIT; }
@@ -1060,12 +1067,12 @@ const GAMES = (() => {
   // ================= 🎈 풍선 터뜨리기 =================
   const balloon = {
     id:'balloon', icon:'🎈', title:'풍선 터뜨리기', unit:'터뜨린 풍선', points:true,
-    rules:'풍선에 적힌 글자 키를 눌러 풍선을 터뜨려요. 맞히면 <b>+10점</b>, 잘못 누르면 <b>-5점</b>!<br>풍선 3개를 놓치면 끝나요!',
+    rules:`풍선에 적힌 글자 키를 눌러 풍선을 터뜨려요. 맞히면 <b>+10점</b>, 잘못 누르면 <b>-5점</b>!<br>${GAME_TIME}초 동안 몇 점을 낼 수 있을까요?`,
     unitText: n => `터뜨린 풍선 <b>${n}개</b>`,
-    hud0(){ return '❤️❤️❤️'; },
-    hud(){ return '❤️'.repeat(this.lives) + '🤍'.repeat(3 - this.lives); },
+    hud0(){ return `⏱ ${GAME_TIME}초`; },
+    hud(){ return timerHud(); },
     setup(){ field.innerHTML = ''; },
-    start(){ this.setup(); this.items = []; this.lives = 3; this.next = 0; },
+    start(){ this.setup(); this.items = []; this.next = 0; lastSec = -1; },
     clear(){ (this.items || []).forEach(b => b.el.remove()); this.items = []; field.querySelectorAll('.burst').forEach(x => x.remove()); },
     spawn(W, H){
       const keys = STAGES[stageIdx].keys, on = new Set(this.items.map(b => b.ch));
@@ -1078,6 +1085,7 @@ const GAMES = (() => {
       field.append(el); this.items.push(b);
     },
     tick(dt, ts){
+      if (timeUp()) return;
       const H = field.clientHeight, W = field.clientWidth;
       if (ts >= this.next){ this.spawn(W, H); this.next = ts + Math.max(750, 2200 - S.score * 35); }
       const speed = Math.min(150, 40 + S.score * 2.5);
@@ -1085,9 +1093,8 @@ const GAMES = (() => {
         if (b.popped) continue;
         b.y -= speed * dt; b.el.style.transform = `translate(${b.x}px,${b.y}px)`;
         if (b.y < -110){
-          this.remove(b); this.lives--; setHud(this.hud());
+          this.remove(b);
           field.classList.add('miss'); setTimeout(() => field.classList.remove('miss'), 250);
-          if (this.lives <= 0) return stop(true);
         }
       }
       this.hint();
@@ -1122,7 +1129,7 @@ const GAMES = (() => {
   };
 
   // ================= 🔨 두더지 잡기 =================
-  const MOLE_TIME = 60;
+  const MOLE_TIME = GAME_TIME;
   const mole = {
     id:'mole', icon:'🔨', title:'두더지 잡기', unit:'잡은 두더지', points:true,
     rules:`두더지가 들고 있는 글자 키를 눌러 잡아요. 맞히면 <b>+10점</b>, 잘못 누르면 <b>-5점</b>!<br>${MOLE_TIME}초 동안 몇 점을 낼 수 있을까요?`,
@@ -1177,11 +1184,11 @@ const GAMES = (() => {
   // ================= 🚂 낱말 기차 =================
   const STATION = 74;
   const train = {
-    id:'train', icon:'🚂', title:'낱말 기차', unit:'보낸 기차 칸', words:true,
-    rules:'기차 칸에 적힌 낱말을 쳐서 짐을 실어 보내요.<br>칸이 역(왼쪽)에 닿기 전에 쳐야 해요! 3칸을 놓치면 끝나요.',
+    id:'train', icon:'🚂', title:'낱말 기차', unit:'보낸 기차 칸', words:true, points:true,
+    rules:`기차 칸에 적힌 낱말을 쳐서 짐을 실어 보내요. 한 칸을 보내면 <b>+10점</b>, 잘못 누르면 <b>-5점</b>!<br>칸이 역(왼쪽)에 닿기 전에 쳐야 해요. ${GAME_TIME}초 동안 몇 점을 낼 수 있을까요?`,
     unitText: n => `보낸 기차 칸 <b>${n}칸</b>`,
-    hud0(){ return '❤️❤️❤️'; },
-    hud(){ return '❤️'.repeat(this.lives) + '🤍'.repeat(3 - this.lives); },
+    hud0(){ return `⏱ ${GAME_TIME}초`; },
+    hud(){ return timerHud(); },
     setup(){
       field.innerHTML = '<div class="station">🚉<small>역</small></div><div class="rail"></div><div class="train-now" id="trainNow"></div>';
       this.now = field.querySelector('#trainNow');
@@ -1189,7 +1196,7 @@ const GAMES = (() => {
     },
     start(){
       this.setup();
-      this.cars = []; this.lives = 3; this.target = null; this.pool = [];
+      this.cars = []; this.target = null; this.pool = []; lastSec = -1;
       const W = field.clientWidth;
       this.add({loco:true, x: W - 150});
       this.fill(W);
@@ -1240,6 +1247,7 @@ const GAMES = (() => {
       const s = this.t.cur; hintTo(s.shift ? [s.code, HANGUL.shiftKeyFor(s.code)] : [s.code]);
     },
     tick(dt){
+      if (timeUp()) return;
       const W = field.clientWidth, speed = Math.min(80, 24 + S.score * 1.6);
       this.cars.forEach(c => { c.x -= speed * dt; c.el.style.transform = `translateX(${c.x}px)`; });
       while (this.cars.length && this.cars[0].x + this.cars[0].w < -20){ this.cars[0].el.remove(); this.cars.shift(); }
@@ -1249,9 +1257,7 @@ const GAMES = (() => {
       const tg = this.target;
       if (tg && tg.x < STATION){
         tg.state = 'missed'; tg.el.classList.add('missed');
-        this.lives--; setHud(this.hud());
         field.classList.add('miss'); setTimeout(() => field.classList.remove('miss'), 250);
-        if (this.lives <= 0) return stop(true);
         this.pickTarget();
       }
     },
@@ -1259,13 +1265,13 @@ const GAMES = (() => {
       if (!this.t) return;
       if (!k.ko && !['Space','Period','Comma','Slash','Digit1'].includes(k.id)) return;
       const r = this.t.press(k.id, shift);
-      if (r === 'wrong' || r === 'shift'){ S.ng++; wrongFlash(k.id); if (r === 'shift') wrongFlash(HANGUL.shiftKeyFor(k.id)); shake(this.now); return; }
+      if (r === 'wrong' || r === 'shift'){ S.ng++; wrongFlash(k.id); if (r === 'shift') wrongFlash(HANGUL.shiftKeyFor(k.id)); shake(this.now); lose(); return; }
       S.ok++;
       if (r === 'done'){
         const c = this.target;
         c.state = 'done'; c.el.classList.add('done');
-        S.score++; setHud(this.hud()); popSound(500, 900);
-        floatText(c.x + c.w / 2, 40, '칙칙폭폭!<small>+1</small>', 'train-txt');
+        S.score++; gain(); setHud(this.hud()); popSound(500, 900);
+        floatText(c.x + c.w / 2, 40, `칙칙폭폭!<small>+${HIT}</small>`, 'train-txt');
         this.pickTarget();
       } else this.render();
     },
