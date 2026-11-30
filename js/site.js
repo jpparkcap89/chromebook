@@ -662,22 +662,41 @@ async function openLogin(){
   m.hidden = false;
   $('loginSub').textContent = REC.SHEET ? '명단을 불러오는 중…' : '내 번호와 이름을 적어 주세요.';
   body.innerHTML = '';
-  const roster = await REC.roster();
+  let roster = await REC.roster();
   const guest = '<button class="link-btn" data-act="guest">손님으로 해 볼래요</button>';
   if (roster && roster.length){
     // 한 화면에서: 위 ① 학급 → 아래 ② 번호 → 시트에서 불러온 이름이 바로 아래에 나타나 ③ 본인 확인
-    const classes = [...new Set(roster.map(s => s.cls))];
-    let cls = (REC.me && classes.includes(REC.me.cls)) ? REC.me.cls : classes[0], picked = null;
-    $('loginSub').innerHTML = '반과 번호를 고르면 이름이 나와요. <span class="kbd-tip">숫자 치고 <kbd>엔터</kbd> → 맞으면 <kbd>엔터</kbd></span>';
-    body.innerHTML = `<div class="login-step">① 학급</div><div class="cls-grid" id="clsRow"></div>
-      <div class="login-step">② 번호</div><div class="num-grid pick-grid" id="numRow"></div>
-      <div class="login-step">③ 내 이름 확인</div><div class="who-card" id="whoCard" aria-live="polite"></div>${guest}`;
+    // 시트 머리글(학급·번호·이름)처럼 번호가 숫자가 아닌 줄은 빼고, 학급 이름 앞 숫자로 학년을 나눕니다 (예: 2-3 → 2학년)
+    roster = roster.filter(s => s && String(s.cls ?? '').trim() && /^\d+$/.test(String(s.num ?? '').trim()));
+    const classes = [...new Set(roster.map(s => String(s.cls)))];
+    const gradeOf = c => { const m = String(c).match(/^\s*(\d+)\s*[-학]/); return m ? m[1] : '기타'; };
+    const grades = [...new Set(classes.map(gradeOf))].sort((a,b) => (a === '기타') - (b === '기타') || a - b);
+    let cls = (REC.me && classes.includes(REC.me.cls)) ? REC.me.cls : null, picked = null;
+    let grade = cls ? gradeOf(cls) : (grades.length === 1 ? grades[0] : null);
+    if (!cls && grade) cls = classes.find(c => gradeOf(c) === grade);
+    $('loginSub').innerHTML = '학년 → 반 → 번호를 고르면 이름이 나와요. <span class="kbd-tip">숫자 치고 <kbd>엔터</kbd> → 맞으면 <kbd>엔터</kbd></span>';
+    const multi = grades.length > 1;
+    body.innerHTML = `${multi ? '<div class="login-step">① 학년</div><div class="grade-grid" id="gradeRow"></div>' : ''}
+      <div class="login-step">${multi ? '② 반' : '① 학급'}</div><div class="cls-grid" id="clsRow"></div>
+      <div class="login-step">${multi ? '③' : '②'} 번호</div><div class="num-grid pick-grid" id="numRow"></div>
+      <div class="login-step">${multi ? '④' : '③'} 내 이름 확인</div><div class="who-card" id="whoCard" aria-live="polite"></div>${guest}`;
+    const drawGrade = () => {
+      if (!multi) return;
+      $('gradeRow').innerHTML = grades.map((g,i) => `<button class="grade-btn" data-i="${i}" aria-pressed="${g === grade}">${g === '기타' ? '📚 기타' : `🎒 ${esc(g)}학년`}</button>`).join('');
+      $('gradeRow').querySelectorAll('.grade-btn').forEach(b => b.onclick = () => {
+        grade = grades[+b.dataset.i]; cls = classes.find(c => gradeOf(c) === grade); picked = null;
+        drawGrade(); drawCls(); drawNum(); drawWho();
+        const sel = $('clsRow').querySelector('[aria-pressed="true"]'); if (sel) sel.focus();
+      });
+    };
     const drawCls = () => {
-      $('clsRow').innerHTML = classes.map((c,i) => `<button class="cls-btn" data-i="${i}" aria-pressed="${c === cls}">🏫 ${esc(c)}</button>`).join('');
+      const shown = classes.map((c,i) => [c,i]).filter(([c]) => !multi || (grade && gradeOf(c) === grade));
+      $('clsRow').innerHTML = !shown.length ? '<p class="cls-hint">👆 먼저 학년을 골라요</p>'
+        : shown.map(([c,i]) => `<button class="cls-btn" data-i="${i}" aria-pressed="${c === cls}">🏫 ${esc(c)}</button>`).join('');
       $('clsRow').querySelectorAll('.cls-btn').forEach(b => b.onclick = () => { cls = classes[+b.dataset.i]; picked = null; drawCls(); drawNum(); drawWho(); focusFirst(); });
     };
     const drawNum = () => {
-      const list = roster.filter(s => s.cls === cls).sort((a,b) => a.num - b.num);
+      const list = roster.filter(s => String(s.cls) === cls).sort((a,b) => a.num - b.num);
       $('numRow').innerHTML = list.map((s,i) => `<button class="num-btn" data-i="${i}" data-num="${esc(s.num)}" aria-pressed="false"><b>${esc(s.num)}</b><small>번</small></button>`).join('');
       $('numRow').querySelectorAll('.num-btn').forEach(b => b.onclick = () => {
         picked = list[+b.dataset.i];
@@ -696,7 +715,7 @@ async function openLogin(){
       w.querySelector('[data-act=no]').onclick = () => { const n = picked.num; picked = null; drawNum(); drawWho(); const b = $('numRow').querySelector(`[data-num="${n}"]`); if (b) b.focus(); };
       setTimeout(() => w.querySelector('[data-act=yes]').focus(), 30);
     };
-    drawCls(); drawNum(); drawWho();
+    drawGrade(); drawCls(); drawNum(); drawWho();
     body.querySelector('[data-act=guest]').onclick = () => done({guest:true});
     focusFirst();
     return;
@@ -724,7 +743,7 @@ async function openLogin(){
     body.querySelector('[data-act=no]').onclick = openLogin;
     setTimeout(() => body.querySelector('[data-act=yes]').focus(), 30);
   }
-  function focusFirst(){ setTimeout(() => { const b = body.querySelector('.pick-grid button'); if (b) b.focus(); }, 30); }
+  function focusFirst(){ setTimeout(() => { const b = body.querySelector('.pick-grid button') || body.querySelector('.grade-btn'); if (b) b.focus(); }, 30); }
   function done(v){
     REC.setMe(v); m.hidden = true; updateMeChip();
     if (!v.guest) toast('ok', `${v.name}, 반가워요! 👋`, REC.SHEET ? '연습 기록이 선생님께 전해져요' : '기록은 이 크롬북에 저장돼요');
