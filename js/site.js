@@ -962,7 +962,7 @@ const GAMES = (() => {
   const rand = a => a[Math.floor(Math.random() * a.length)];
 
   // ---------- 공통 ----------
-  const S = {running:false, raf:0, last:0, score:0, pts:0, ok:0, ng:0, t0:0};
+  const S = {running:false, raf:0, last:0, score:0, pts:0, combo:0, maxCombo:0, ok:0, ng:0, t0:0};
   // 풍선·두더지는 점수제: 맞히면 +10, 잘못 누르면 -5 (0점 아래로는 내려가지 않아요). S.score는 맞힌 개수(난이도·기록용)
   const HIT = 10, MISS = 5;
   // 모든 게임은 정해진 시간 동안 점수를 모아요
@@ -974,13 +974,24 @@ const GAMES = (() => {
   function timeUp(){ const sec = Math.ceil(timeLeft()); if (sec !== lastSec){ lastSec = sec; setHud(timerHud()); } if (timeLeft() <= 0){ stop(true); return true; } return false; }
   const usesPts = () => !!(G[current] && G[current].points);
   const shown = () => usesPts() ? S.pts : S.score;
-  function gain(){ S.pts += HIT; }
-  function lose(x, y){ if (!usesPts()) return; const was = S.pts; S.pts = Math.max(0, S.pts - MISS); setHud(G[current].hud()); if (was > 0) floatText(x ?? field.clientWidth / 2, y ?? 30, `<small class="minus">-${MISS}</small>`, 'minus-txt'); }
+  // 콤보: 연달아 맞히면 점수가 커져요 (1~4콤보 10점, 5~9콤보 15점, 10~14콤보 20점, 15콤보부터 30점)
+  // 잘못 누르거나 놓치면 콤보가 끊겨요
+  const comboPts = c => c >= 15 ? 30 : c >= 10 ? 20 : c >= 5 ? 15 : HIT;
+  function gain(){ S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo); const p = comboPts(S.combo); S.pts += p; if ([5,10,15].includes(S.combo)) comboFx(); return p; }
+  function breakCombo(){ S.combo = 0; showCombo(); }
+  function comboFx(){ floatText(field.clientWidth / 2, 60, `🔥 ${S.combo}콤보!<small>이제 한 번에 +${comboPts(S.combo)}점</small>`, 'combo-txt'); }
+  function showCombo(){
+    let c = $('comboNow');
+    if (!c){ c = document.createElement('em'); c.id = 'comboNow'; c.className = 'combo-now'; $('score').after(c); }
+    const on = usesPts() && S.running && S.combo >= 2;
+    c.hidden = !on; if (on){ c.textContent = `🔥 ${S.combo}콤보`; c.classList.remove('combo-pop'); void c.offsetWidth; c.classList.add('combo-pop'); }
+  }
+  function lose(x, y){ if (!usesPts()) return; S.combo = 0; const was = S.pts; S.pts = Math.max(0, S.pts - MISS); setHud(G[current].hud()); if (was > 0) floatText(x ?? field.clientWidth / 2, y ?? 30, `<small class="minus">-${MISS}</small>`, 'minus-txt'); }
   let current = 'balloon';
   const bestKey = id => (G[id] && G[id].points ? 'kb-bestpts-' : 'kb-best-') + id;
   const localBest = id => { try { return +localStorage.getItem(bestKey(id)) || 0; } catch(e) { return 0; } };
   function bestOf(id){ if (G[id] && G[id].points) return localBest(id); const r = REC.mine(); return Math.max(localBest(id), r ? (r.games[id] || 0) : 0); }
-  function setHud(left){ $('hudLeft').innerHTML = left; $('score').textContent = shown(); }
+  function setHud(left){ $('hudLeft').innerHTML = left; $('score').textContent = shown(); showCombo(); }
   function stageInfo(){
     const g = G[current];
     return g.words ? WORD_STAGES[wordIdx] : STAGES[stageIdx];
@@ -1017,7 +1028,7 @@ const GAMES = (() => {
     field.className = 'field g-' + current;
     g.setup && g.setup();
     $('best').textContent = bestOf(current);
-    S.score = 0; S.pts = 0; setHud(g.hud0());
+    S.score = 0; S.pts = 0; S.combo = 0; setHud(g.hud0());
     overlay(`<h2>${g.icon} ${g.title}</h2><p><b>${s.name} · ${s.desc}</b><br>${g.rules}</p><button class="big-btn" data-act="start">시작! (스페이스 바)</button>`);
   }
   function overlay(html){
@@ -1027,7 +1038,7 @@ const GAMES = (() => {
   function start(){
     stop(false);
     const g = G[current];
-    Object.assign(S, {running:true, last:0, score:0, pts:0, ok:0, ng:0, t0:Date.now()});
+    Object.assign(S, {running:true, last:0, score:0, pts:0, combo:0, maxCombo:0, ok:0, ng:0, t0:Date.now()});
     $('overlay').hidden = true;
     g.start();
     setHud(g.hud());
@@ -1042,13 +1053,13 @@ const GAMES = (() => {
   }
   function stop(over){
     cancelAnimationFrame(S.raf);
-    const was = S.running; S.running = false;
+    const was = S.running; S.running = false; showCombo();
     G[current] && G[current].clear && G[current].clear();
     setTargets([]); hintKey = '';
     if (over && was){
       const g = G[current], id = current, prev = bestOf(id), val = shown(), nb = val > prev;
       if (nb){ try { localStorage.setItem(bestKey(id), val); } catch(e) {} $('best').textContent = val; }
-      overlay(`<h2>${nb ? '🏆 최고 기록!' : '게임 끝!'}</h2><p>${g.points ? `점수 <b>${S.pts}점</b> · ` : ''}${g.icon} ${g.unitText(S.score)}${g.points && S.ng ? `<br><small>잘못 누른 키 ${S.ng}번 (-${S.ng * MISS}점)</small>` : ''}</p><button class="big-btn" data-act="start">다시 하기 (스페이스 바)</button>`);
+      overlay(`<h2>${nb ? '🏆 최고 기록!' : '게임 끝!'}</h2><p>${g.points ? `점수 <b>${S.pts}점</b> · ` : ''}${g.icon} ${g.unitText(S.score)}${g.points && S.maxCombo >= 2 ? `<br>🔥 최고 콤보 <b>${S.maxCombo}콤보</b>` : ''}${g.points && S.ng ? `<br><small>잘못 누른 키 ${S.ng}번 (-${S.ng * MISS}점)</small>` : ''}</p><button class="big-btn" data-act="start">다시 하기 (스페이스 바)</button>`);
       if (nb && val > 0) confetti($('gamePanel'));
       const sec = Math.max(1, Math.round((Date.now() - S.t0) / 1000));
       const s = stageInfo();
@@ -1067,7 +1078,7 @@ const GAMES = (() => {
   // ================= 🎈 풍선 터뜨리기 =================
   const balloon = {
     id:'balloon', icon:'🎈', title:'풍선 터뜨리기', unit:'터뜨린 풍선', points:true,
-    rules:`풍선에 적힌 글자 키를 눌러 풍선을 터뜨려요. 맞히면 <b>+10점</b>, 잘못 누르면 <b>-5점</b>!<br>${GAME_TIME}초 동안 몇 점을 낼 수 있을까요?`,
+    rules:`풍선에 적힌 글자 키를 눌러 풍선을 터뜨려요. 맞히면 <b>+10점</b>, 잘못 누르면 <b>-5점</b>!<br>🔥 연달아 맞히면 콤보 점수가 더 커져요. ${GAME_TIME}초 동안 몇 점을 낼 수 있을까요?`,
     unitText: n => `터뜨린 풍선 <b>${n}개</b>`,
     hud0(){ return `⏱ ${GAME_TIME}초`; },
     hud(){ return timerHud(); },
@@ -1093,7 +1104,7 @@ const GAMES = (() => {
         if (b.popped) continue;
         b.y -= speed * dt; b.el.style.transform = `translate(${b.x}px,${b.y}px)`;
         if (b.y < -110){
-          this.remove(b);
+          this.remove(b); breakCombo();
           field.classList.add('miss'); setTimeout(() => field.classList.remove('miss'), 250);
         }
       }
@@ -1107,12 +1118,12 @@ const GAMES = (() => {
       if (!hits.length){ S.ng++; wrongFlash(k.id); lose(); return; }
       const b = hits.reduce((a, c) => c.y < a.y ? c : a);   // 가장 위에 있는 풍선부터
       b.popped = true; b.el.classList.add('pop'); S.ok++;
-      this.burst(b); popSound();
+      const p = gain(); this.burst(b, p); popSound();
       setTimeout(() => this.remove(b), 330);
-      S.score++; gain(); setHud(this.hud());
+      S.score++; setHud(this.hud());
     },
     // 풍선이 터지는 효과: 조각이 사방으로 튀고, 고리가 퍼지고, "펑!"과 "+1"이 떠오르고, 줄은 떨어집니다
-    burst(b){
+    burst(b, p = HIT){
       const col = b.el.style.getPropertyValue('--c');
       const fx = document.createElement('div');
       fx.className = 'burst'; fx.style.setProperty('--c', col);
@@ -1122,7 +1133,7 @@ const GAMES = (() => {
         const a = (i / 12) * Math.PI * 2 + Math.random() * 0.4, d = 45 + Math.random() * 35;
         html += `<span class="shard" style="--dx:${(Math.cos(a)*d).toFixed(1)}px;--dy:${(Math.sin(a)*d).toFixed(1)}px;--rot:${Math.round(Math.random()*540-270)}deg"></span>`;
       }
-      html += `<span class="string-fall"></span><span class="pow">${rand(['펑!','팡!','뻥!'])}</span><span class="plus1">+${HIT}</span>`;
+      html += `<span class="string-fall"></span><span class="pow">${rand(['펑!','팡!','뻥!'])}</span><span class="plus1">+${p}</span>`;
       fx.innerHTML = html; field.append(fx);
       setTimeout(() => fx.remove(), 900);
     },
@@ -1132,7 +1143,7 @@ const GAMES = (() => {
   const MOLE_TIME = GAME_TIME;
   const mole = {
     id:'mole', icon:'🔨', title:'두더지 잡기', unit:'잡은 두더지', points:true,
-    rules:`두더지가 들고 있는 글자 키를 눌러 잡아요. 맞히면 <b>+10점</b>, 잘못 누르면 <b>-5점</b>!<br>${MOLE_TIME}초 동안 몇 점을 낼 수 있을까요?`,
+    rules:`두더지가 들고 있는 글자 키를 눌러 잡아요. 맞히면 <b>+10점</b>, 잘못 누르면 <b>-5점</b>!<br>🔥 연달아 맞히면 콤보 점수가 더 커져요. ${MOLE_TIME}초 동안 몇 점을 낼 수 있을까요?`,
     unitText: n => `잡은 두더지 <b>${n}마리</b>`,
     hud0(){ return `⏱ ${MOLE_TIME}초`; },
     hud(){ return `⏱ ${Math.max(0, Math.ceil(MOLE_TIME - (Date.now() - S.t0) / 1000))}초`; },
@@ -1174,10 +1185,10 @@ const GAMES = (() => {
       if (!k.ko) return;
       const h = this.holes.find(x => x.up && x.id === k.id);
       if (!h){ S.ng++; wrongFlash(k.id); lose(); return; }
-      S.ok++; S.score++; gain(); setHud(this.hud());
+      S.ok++; S.score++; const p = gain(); setHud(this.hud());
       this.hide(h, true); popSound(600, 120);
       const r = h.el.getBoundingClientRect(), f = field.getBoundingClientRect();
-      floatText(r.left - f.left + r.width / 2, r.top - f.top + 10, rand(['뿅!','콩!','딱!']) + `<small>+${HIT}</small>`, 'bonk-txt');
+      floatText(r.left - f.left + r.width / 2, r.top - f.top + 10, rand(['뿅!','콩!','딱!']) + `<small>+${p}</small>`, 'bonk-txt');
     },
   };
 
@@ -1185,7 +1196,7 @@ const GAMES = (() => {
   const STATION = 74;
   const train = {
     id:'train', icon:'🚂', title:'낱말 기차', unit:'보낸 기차 칸', words:true, points:true,
-    rules:`기차 칸에 적힌 낱말을 쳐서 짐을 실어 보내요. 한 칸을 보내면 <b>+10점</b>, 잘못 누르면 <b>-5점</b>!<br>칸이 역(왼쪽)에 닿기 전에 쳐야 해요. ${GAME_TIME}초 동안 몇 점을 낼 수 있을까요?`,
+    rules:`기차 칸에 적힌 낱말을 쳐서 짐을 실어 보내요. 한 칸을 보내면 <b>+10점</b>, 잘못 누르면 <b>-5점</b>!<br>🔥 틀리지 않고 연달아 보내면 콤보 점수가 더 커져요. 칸이 역(왼쪽)에 닿기 전에 쳐야 해요. ${GAME_TIME}초 동안 몇 점을 낼 수 있을까요?`,
     unitText: n => `보낸 기차 칸 <b>${n}칸</b>`,
     hud0(){ return `⏱ ${GAME_TIME}초`; },
     hud(){ return timerHud(); },
@@ -1256,7 +1267,7 @@ const GAMES = (() => {
       if (!this.target) this.pickTarget();
       const tg = this.target;
       if (tg && tg.x < STATION){
-        tg.state = 'missed'; tg.el.classList.add('missed');
+        tg.state = 'missed'; tg.el.classList.add('missed'); breakCombo();
         field.classList.add('miss'); setTimeout(() => field.classList.remove('miss'), 250);
         this.pickTarget();
       }
@@ -1270,8 +1281,8 @@ const GAMES = (() => {
       if (r === 'done'){
         const c = this.target;
         c.state = 'done'; c.el.classList.add('done');
-        S.score++; gain(); setHud(this.hud()); popSound(500, 900);
-        floatText(c.x + c.w / 2, 40, `칙칙폭폭!<small>+${HIT}</small>`, 'train-txt');
+        S.score++; const p = gain(); setHud(this.hud()); popSound(500, 900);
+        floatText(c.x + c.w / 2, 40, `칙칙폭폭!<small>+${p}</small>`, 'train-txt');
         this.pickTarget();
       } else this.render();
     },
