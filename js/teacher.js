@@ -45,7 +45,12 @@ const stars = n => n ? '⭐'.repeat(n) : '<span class="off">·</span>';
 function renderClasses(){
   const set = [...new Set([...(DATA.roster || []).map(s => s.cls), ...DATA.records.map(r => r.cls)].filter(Boolean))].sort();
   if (clsSel !== 'all' && !set.includes(clsSel)) clsSel = 'all';
-  $('tClasses').innerHTML = set.length > 1 ? ['all', ...set].map(c => `<button class="stage" data-cls="${esc(c)}" aria-pressed="${c === clsSel}">${c === 'all' ? '🏫 모든 반' : '🏫 ' + esc(c)}</button>`).join('') : '';
+  // 학년별로 한 줄씩: 반 이름 앞 숫자로 학년을 나눕니다 (예: 2-3 → 2학년)
+  const btn = c => `<button class="stage" data-cls="${esc(c)}" aria-pressed="${c === clsSel}">${c === 'all' ? '🏫 모든 반' : esc(c)}</button>`;
+  const gradeOf = c => { const m = String(c).match(/^\s*(\d+)\s*[-학]/); return m ? m[1] : '기타'; };
+  const grades = [...new Set(set.map(gradeOf))].sort((a,b) => (a === '기타') - (b === '기타') || a - b);
+  $('tClasses').innerHTML = set.length > 1 ? `<div class="t-grade-row"><span class="t-grade-lbl">전체</span>${btn('all')}</div>` +
+    grades.map(g => `<div class="t-grade-row"><span class="t-grade-lbl">${g === '기타' ? '기타' : esc(g) + '학년'}</span>${set.filter(c => gradeOf(c) === g).map(btn).join('')}</div>`).join('') : '';
   $('tClasses').querySelectorAll('[data-cls]').forEach(b => b.onclick = () => { clsSel = b.dataset.cls; render(); });
 }
 const inCls = c => clsSel === 'all' || String(c) === clsSel;
