@@ -466,6 +466,11 @@ kbd{display:inline-block;padding:0 6px;border-radius:6px;background:#3a3f4b;colo
 .login-step{text-align:left;font-size:14px;font-weight:800;color:var(--primary);margin:14px 2px 6px}
 .modal .cls-grid{margin:0;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
 .modal .cls-btn{font-size:17px;padding:10px}
+.grade-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.grade-btn{font-family:var(--font);font-size:20px;font-weight:800;color:var(--ink);border:1px solid var(--hairline);background:#fff;border-radius:var(--r-md);padding:12px;cursor:pointer;transition:transform .15s,border-color .15s,color .15s}
+.grade-btn:hover{transform:translateY(-2px);border-color:var(--primary);color:var(--primary)}
+.grade-btn[aria-pressed="true"]{background:var(--primary);color:#fff;border-color:var(--primary)}
+.cls-hint{grid-column:1/-1;margin:4px 2px;color:var(--muted,#888);font-weight:700}
 .cls-btn[aria-pressed="true"]{background:var(--primary);color:#fff;border-color:var(--primary)}
 .modal .num-grid{margin:0;grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
 .num-btn[aria-pressed="true"]{background:var(--primary);border-color:var(--primary)}
