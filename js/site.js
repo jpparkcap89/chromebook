@@ -1234,6 +1234,8 @@ const GAMES = (() => {
       this.cars.forEach(c => { c.x -= speed * dt; c.el.style.transform = `translateX(${c.x}px)`; });
       while (this.cars.length && this.cars[0].x + this.cars[0].w < -20){ this.cars[0].el.remove(); this.cars.shift(); }
       this.fill(W);
+      // 빨리 쳐서 보이는 칸을 모두 보냈으면, 새로 들어온 칸을 다음 낱말로 이어 받기 (안 그러면 입력이 멈춰요)
+      if (!this.target) this.pickTarget();
       const tg = this.target;
       if (tg && tg.x < STATION){
         tg.state = 'missed'; tg.el.classList.add('missed');
