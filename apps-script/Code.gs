@@ -1,0 +1,116 @@
+/**
+ * 크롬북 키보드 교실 — 구글 시트 연결 스크립트
+ * 시트 메뉴 [확장 프로그램 → Apps Script]에 이 내용을 통째로 붙여 넣고 저장한 뒤,
+ * [배포 → 새 배포 → 웹 앱]으로 배포하세요. (자세한 방법: 설정안내.md)
+ *
+ * 시트 탭
+ *  - 명단: 학급 | 번호 | 이름    ← 선생님이 채웁니다 (예: 2반 | 3 | 김하늘)
+ *  - 기록: 학생 연습 결과가 한 줄씩 쌓입니다 (자동)
+ */
+
+// ★ 선생님 화면 암호는 시트의 '설정' 탭 B2 칸에 있습니다. 그 칸을 고치면 바로 바뀝니다.
+//   (setup()을 처음 실행하면 무작위 암호가 들어갑니다.)
+function teacherKey_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('설정');
+  const v = sh ? String(sh.getRange('B2').getValue()).trim() : '';
+  return v.length >= 4 ? v : null;   // 암호가 없거나 너무 짧으면 선생님 화면을 막습니다
+}
+
+const ROSTER_HEADERS = ['학급', '번호', '이름'];
+const RECORD_HEADERS = ['시간', '학급', '번호', '이름', '활동', '단계', '단계 이름', '별', '정확도(%)', '걸린 시간(초)', '점수', '분당 타수'];
+const ACTIVITIES = ['practice', 'words', 'balloon', 'mole', 'train'];
+
+function sheet_(name, headers) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.appendRow(headers);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#e8eefc');
+  }
+  return sh;
+}
+
+/** 처음 한 번 실행하면 '명단'과 '기록' 탭을 만들어 줍니다. */
+function setup() {
+  const r = sheet_('명단', ROSTER_HEADERS);
+  if (r.getLastRow() < 2) r.getRange(2, 1, 3, 3).setValues([['2반', 1, '김하늘'], ['2반', 2, '이바다'], ['2반', 3, '박구름']]);
+  sheet_('기록', RECORD_HEADERS);
+  const s = sheet_('설정', ['항목', '값']);
+  if (!s.getRange('B2').getValue()) {
+    s.getRange('A2:B2').setValues([['선생님 암호', 'kb-' + Utilities.getUuid().slice(0, 8)]]);
+    s.getRange('A3').setValue('↑ 선생님 화면(teacher.html)에 들어갈 때 쓰는 암호입니다. 원하는 암호로 바꿔도 됩니다.');
+  }
+  const blank = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('시트1');
+  if (blank && blank.getLastRow() === 0) SpreadsheetApp.getActiveSpreadsheet().deleteSheet(blank);
+}
+
+function json_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+// 시트 수식으로 읽히지 않도록, 글자 길이도 제한
+function clean_(v, max) {
+  let s = String(v == null ? '' : v).slice(0, max || 40);
+  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  return s;
+}
+function num_(v, lo, hi) {
+  const n = Number(v);
+  if (!isFinite(n)) return '';
+  return Math.max(lo, Math.min(hi, Math.round(n)));
+}
+
+/** 학생 화면 → 연습 결과 한 줄 저장 */
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const d = JSON.parse(e.postData.contents);
+    if (ACTIVITIES.indexOf(d.activity) < 0) return json_({ ok: false });
+    sheet_('기록', RECORD_HEADERS).appendRow([
+      new Date(),
+      clean_(d.cls, 20),
+      num_(d.num, 0, 999),
+      clean_(d.name, 20),
+      d.activity,
+      num_(d.stage, 0, 20),
+      clean_(d.stageName, 40),
+      num_(d.stars, 0, 3),
+      num_(d.acc, 0, 100),
+      num_(d.sec, 0, 36000),
+      num_(d.score, 0, 100000),
+      num_(d.cpm, 0, 3000),
+    ]);
+    return json_({ ok: true });
+  } catch (err) {
+    return json_({ ok: false });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** ?action=roster → 명단 (학생 화면)
+ *  ?action=records&key=암호 → 모든 기록 (선생님 화면) */
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (p.action === 'roster') {
+    const rows = sheet_('명단', ROSTER_HEADERS).getDataRange().getValues().slice(1)
+      .filter(function (r) { return r[0] !== '' && r[1] !== '' && r[2] !== ''; })
+      .map(function (r) { return { cls: String(r[0]), num: r[1], name: String(r[2]) }; });
+    return json_({ roster: rows });
+  }
+  if (p.action === 'records') {
+    const k = teacherKey_();
+    if (!k || p.key !== k) return json_({ error: 'key' });
+    const rows = sheet_('기록', RECORD_HEADERS).getDataRange().getValues().slice(1).map(function (r) {
+      return { time: r[0] instanceof Date ? r[0].toISOString() : r[0], cls: String(r[1]), num: r[2], name: r[3], activity: r[4], stage: r[5],
+               stageName: r[6], stars: r[7], acc: r[8], sec: r[9], score: r[10], cpm: r[11] };
+    });
+    const roster = sheet_('명단', ROSTER_HEADERS).getDataRange().getValues().slice(1)
+      .filter(function (r) { return r[0] !== '' && r[1] !== '' && r[2] !== ''; })
+      .map(function (r) { return { cls: String(r[0]), num: r[1], name: String(r[2]) }; });
+    return json_({ records: rows, roster: roster });
+  }
+  return json_({ ok: true, hello: '크롬북 키보드 교실' });
+}
