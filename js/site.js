@@ -538,7 +538,7 @@ function finishPractice(){
   const stars = starsFor(acc);
   const r = $('result');
   $('practiceBody').hidden = true; r.hidden = false;
-  r.innerHTML = resultHtml(stars, MSG[stars], `정확도 <b>${acc}%</b> · 걸린 시간 <b>${sec}초</b> · 틀린 횟수 <b>${P.ng}번</b>`, stageIdx < STAGES.length-1);
+  r.innerHTML = resultHtml(stars, MSG[stars], `정확도 <b>${acc}%</b> · 걸린 시간 <b>${sec}초</b> · 오타 <b>${P.ng}개</b>`, stageIdx < STAGES.length-1);
   r.querySelector('[data-act=retry]').onclick = startPractice;
   if (r.querySelector('[data-act=next]')) r.querySelector('[data-act=next]').onclick = nextStage;
   speak(MSG[stars]);
