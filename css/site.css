@@ -462,3 +462,19 @@ body.mode-words .panel{padding:12px 22px}
 .kbd-tip{display:inline-block;margin-left:6px;font-size:13px;color:var(--primary);font-weight:650}
 kbd{display:inline-block;padding:0 6px;border-radius:6px;background:#3a3f4b;color:#fff;font:700 12px/1.6 var(--font);box-shadow:0 2px 0 #1e1f21}
 .pick-grid button:focus-visible,.pick-grid button:focus{outline:3px solid var(--primary);outline-offset:2px;transform:translateY(-2px)}
+/* 학생 고르기: 한 화면에 학급 → 번호 → 이름 확인 */
+.login-step{text-align:left;font-size:14px;font-weight:800;color:var(--primary);margin:14px 2px 6px}
+.modal .cls-grid{margin:0;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.modal .cls-btn{font-size:17px;padding:10px}
+.cls-btn[aria-pressed="true"]{background:var(--primary);color:#fff;border-color:var(--primary)}
+.modal .num-grid{margin:0;grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
+.num-btn[aria-pressed="true"]{background:var(--primary);border-color:var(--primary)}
+.num-btn[aria-pressed="true"] b,.num-btn[aria-pressed="true"] small{color:#fff}
+.who-card{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;padding:14px;border-radius:var(--r-md);
+  background:linear-gradient(180deg,#f3f6ff,#fff);border:2px solid rgba(59,99,246,.25);animation:pageIn .3s ease both}
+.who-card.empty{color:var(--muted);font-weight:650;border-style:dashed;background:rgba(255,255,255,.6)}
+.who-txt{font-size:22px;text-align:left}
+.who-txt small{display:block;font-size:14px;color:var(--muted);font-weight:650}
+.who-txt b{font-size:28px;font-weight:850;color:var(--ink)}
+.who-btns{display:flex;flex-direction:column;align-items:center}
+.who-btns .big-btn{margin:0}
