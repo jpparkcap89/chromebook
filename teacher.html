@@ -10,20 +10,22 @@
 </head>
 <body class="teacher">
 <main>
+  <a class="t-back" href="index.html">← 학생 화면으로</a>
   <header class="hero">
-    <span class="eyebrow" id="eyebrow">👩‍🏫 TEACHER</span>
+    <span class="eyebrow" id="eyebrow">👩‍🏫 선생님 화면</span>
     <h1>📊 우리 반 키보드 연습, <br><span class="grad">한눈에 봐요</span></h1>
-    <p class="sub"><a href="index.html">← 학생 화면으로</a></p>
   </header>
 
   <section class="panel t-login" id="tLogin">
-    <h2>🔐 선생님 암호</h2>
-    <p class="muted" id="tLoginMsg">구글 시트 <b>설정</b> 탭의 B2 칸에 있는 암호를 넣어 주세요.</p>
-    <form id="tForm" class="login-form">
-      <label>암호 <input id="tKey" type="password" autocomplete="current-password" required></label>
-      <button class="big-btn" type="submit">기록 보기</button>
+    <div class="t-lock" aria-hidden="true">🔐</div>
+    <h2>선생님 암호</h2>
+    <p class="muted" id="tLoginMsg"></p>
+    <form id="tForm" class="t-form">
+      <input id="tKey" type="password" autocomplete="current-password" placeholder="암호를 입력하세요" aria-label="선생님 암호" required>
+      <button class="big-btn" type="submit">기록 보기 →</button>
     </form>
-    <button class="link-btn" id="demoBtn" type="button">예시 데이터로 미리 보기</button>
+    <div class="t-or"><span>또는</span></div>
+    <button class="t-demo" id="demoBtn" type="button">👀 예시 데이터로 미리 보기</button>
   </section>
 
   <section id="tMain" hidden>
