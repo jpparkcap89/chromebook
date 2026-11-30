@@ -1,0 +1,94 @@
+/* 선생님 화면 */
+body.teacher main{max-width:1200px}
+.hero .sub a{color:var(--primary);text-decoration:none;font-weight:650}
+.t-login{max-width:560px;margin:10px auto;text-align:center}
+.t-login h2{font-size:24px;font-weight:850;margin:0}
+.t-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.t-filters,.t-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.t-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+.kpi{margin:0;display:flex;flex-direction:column;gap:2px}
+.kpi span{font-size:26px}
+.kpi b{font-size:34px;font-weight:850;letter-spacing:-.02em;line-height:1.1}
+.kpi b span{font-size:16px;color:var(--muted)}
+.kpi small{color:var(--muted);font-size:14px}
+.kpi em{font-style:normal;font-size:13px;color:var(--primary);font-weight:650}
+.panel h3{font-size:19px;font-weight:750;margin:2px 0 12px}
+.panel h3 small{font-weight:400;font-size:13px}
+.t-table-wrap{overflow-x:auto}
+.t-table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap}
+.t-table th{font-size:13px;color:var(--muted);font-weight:650;text-align:center;padding:8px 6px;border-bottom:1px solid #dfe5f1;background:rgba(232,238,252,.5)}
+.t-table td{text-align:center;padding:8px 6px;border-bottom:1px solid var(--hairline)}
+.t-table tbody tr:hover{background:rgba(59,99,246,.04)}
+.t-table tr.idle td{color:#98a2b3}
+.t-table td.st{font-size:11px;letter-spacing:-2px;min-width:38px}
+.t-table .off{color:#c7cede}
+.t-table.small td{font-size:13.5px}
+.name-btn{font:inherit;font-weight:750;color:var(--primary);background:none;border:none;cursor:pointer;padding:0}
+.name-btn:hover{text-decoration:underline}
+.acc{display:inline-block;padding:1px 8px;border-radius:999px;font-weight:700}
+.acc.good{background:rgba(43,179,154,.14);color:#1d8a76}
+.acc.mid{background:rgba(245,158,11,.15);color:#b26b00}
+.acc.low{background:rgba(229,72,107,.13);color:#c2304f}
+
+/* ================= 📄 PDF 보고서 (A4) ================= */
+.pdf-btn{background:var(--primary) !important;color:#fff !important;border-color:var(--primary) !important}
+.report{display:none}
+body.show-report > main{display:none}
+body.show-report .report{display:block;background:#e9edf5;padding:20px 0}
+body.show-report .r-page{background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.12);margin:0 auto 20px}
+@page{size:A4;margin:0}
+@media print{
+  body.teacher{background:#fff !important}
+  body.teacher > main{display:none !important}
+  .report{display:block !important;padding:0 !important;background:#fff !important}
+  .r-page{box-shadow:none !important;margin:0 !important}
+}
+.r-page{width:210mm;height:296mm;padding:13mm 13mm 11mm;box-sizing:border-box;font-family:var(--font);color:#24324a;position:relative;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;page-break-after:always;break-after:page;overflow:hidden}
+.r-page:last-child{page-break-after:auto;break-after:auto}
+.r-page::before{content:"";position:absolute;inset:0 0 auto 0;height:44mm;z-index:0;
+  background:radial-gradient(circle at 8% 30%,rgba(255,207,112,.45),transparent 40%),radial-gradient(circle at 92% 10%,rgba(127,216,201,.5),transparent 40%),linear-gradient(180deg,#f3f6ff,#fff)}
+.r-page > *{position:relative;z-index:1}
+.r-page2::before{height:20mm}
+.r-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10mm;padding-bottom:5mm;border-bottom:2px solid #3b63f6}
+.r-eyebrow{font-size:8pt;font-weight:800;letter-spacing:.12em;color:#3b63f6}
+.r-head h1{margin:1mm 0 0;font-size:22pt;font-weight:850;letter-spacing:-.03em;line-height:1.25}
+.r-head h1 span{background:linear-gradient(100deg,#3b63f6,#38bdf8 52%,#f59e0b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.r-head dl{display:grid;grid-template-columns:auto auto;gap:1mm 4mm;margin:0;font-size:9pt}
+.r-head dt{color:#667085}.r-head dd{margin:0;font-weight:750;text-align:right}
+.r-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm;margin:6mm 0 6mm}
+.r-kpis div{border-radius:4mm;padding:4mm 4mm 3mm;background:#fff;border:1px solid #e3e8f2;box-shadow:0 2mm 5mm rgba(67,89,146,.08)}
+.r-kpis b{display:block;font-size:20pt;font-weight:850;color:#3b63f6;line-height:1.1}
+.r-kpis b small{font-size:10pt;color:#667085;font-weight:700;margin-left:1mm}
+.r-kpis span{font-size:8.5pt;color:#667085;font-weight:650}
+.r-page h2{font-size:12pt;font-weight:800;margin:0 0 3mm}
+.r-page h2 small{font-size:8.5pt;color:#667085;font-weight:600}
+.r-table{width:100%;border-collapse:collapse;font-size:8.6pt}
+.r-table th{background:#3b63f6;color:#fff;font-weight:700;padding:1.8mm 1.2mm;text-align:center;font-size:8pt;line-height:1.2}
+.r-table th:first-child{border-radius:2mm 0 0 0}.r-table th:last-child{border-radius:0 2mm 0 0}
+.r-table th small{display:block;font-size:6.5pt;font-weight:500;opacity:.85}
+.r-table td{padding:1.45mm 1.2mm;text-align:center;border-bottom:1px solid #edf0f6;white-space:nowrap}
+.r-table tbody tr:nth-child(even) td{background:#f7f9fe}
+.r-table .r-name{font-weight:750;text-align:left}
+.r-table tr.r-idle td{color:#a3abbb}
+.r-stars{font-size:7pt;letter-spacing:-.3px;color:#f59e0b}
+.r-sep{display:inline-block;width:1.4mm}
+.r-off{color:#d6dbe6}
+.r-acc{display:inline-block;padding:0 2mm;border-radius:3mm;font-weight:750}
+.r-acc.g{background:#dcf5ef;color:#1d8a76}.r-acc.m{background:#fff1d6;color:#b26b00}.r-acc.l{background:#fde2e8;color:#c2304f}
+.r-note{font-size:7.5pt;color:#667085;margin:3mm 0 0}
+.r-cols{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin-bottom:5mm}
+.r-box{border:1px solid #e3e8f2;border-radius:4mm;padding:5mm;background:#fff}
+.r-mt{margin-top:5mm !important}
+.r-bar{display:grid;grid-template-columns:34mm 1fr 11mm;align-items:center;gap:2mm;font-size:8.6pt;margin-bottom:2.2mm}
+.r-bl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-bt{height:4mm;border-radius:2mm;background:#eef2fb;overflow:hidden}
+.r-bt i{display:block;height:100%;border-radius:2mm;background:linear-gradient(90deg,#3b63f6,#38bdf8)}
+.r-bt.alt i{background:linear-gradient(90deg,#f59e0b,#ffcf70)}
+.r-bar b{text-align:right;color:#3b63f6}
+.r-box ul{margin:0;padding-left:5mm;font-size:9pt;line-height:1.75}
+.r-box p{font-size:9pt;margin:0}
+.praise{background:linear-gradient(180deg,#fffaf0,#fff)}
+.care{background:linear-gradient(180deg,#f3fbf9,#fff)}
+.r-tips{background:linear-gradient(180deg,#f3f6ff,#fff)}
+.r-foot{position:absolute;left:13mm;right:13mm;bottom:8mm;font-size:7.5pt;color:#98a2b3;text-align:center;border-top:1px solid #edf0f6;padding-top:2mm}
