@@ -960,11 +960,18 @@ const GAMES = (() => {
   const rand = a => a[Math.floor(Math.random() * a.length)];
 
   // ---------- 공통 ----------
-  const S = {running:false, raf:0, last:0, score:0, ok:0, ng:0, t0:0};
+  const S = {running:false, raf:0, last:0, score:0, pts:0, ok:0, ng:0, t0:0};
+  // 풍선·두더지는 점수제: 맞히면 +10, 잘못 누르면 -5 (0점 아래로는 내려가지 않아요). S.score는 맞힌 개수(난이도·기록용)
+  const HIT = 10, MISS = 5;
+  const usesPts = () => !!(G[current] && G[current].points);
+  const shown = () => usesPts() ? S.pts : S.score;
+  function gain(){ S.pts += HIT; }
+  function lose(x, y){ if (!usesPts()) return; const was = S.pts; S.pts = Math.max(0, S.pts - MISS); setHud(G[current].hud()); if (was > 0) floatText(x ?? field.clientWidth / 2, y ?? 30, `<small class="minus">-${MISS}</small>`, 'minus-txt'); }
   let current = 'balloon';
-  const localBest = id => { try { return +localStorage.getItem('kb-best-' + id) || 0; } catch(e) { return 0; } };
-  function bestOf(id){ const r = REC.mine(); return Math.max(localBest(id), r ? (r.games[id] || 0) : 0); }
-  function setHud(left){ $('hudLeft').innerHTML = left; $('score').textContent = S.score; }
+  const bestKey = id => (G[id] && G[id].points ? 'kb-bestpts-' : 'kb-best-') + id;
+  const localBest = id => { try { return +localStorage.getItem(bestKey(id)) || 0; } catch(e) { return 0; } };
+  function bestOf(id){ if (G[id] && G[id].points) return localBest(id); const r = REC.mine(); return Math.max(localBest(id), r ? (r.games[id] || 0) : 0); }
+  function setHud(left){ $('hudLeft').innerHTML = left; $('score').textContent = shown(); }
   function stageInfo(){
     const g = G[current];
     return g.words ? WORD_STAGES[wordIdx] : STAGES[stageIdx];
@@ -1001,7 +1008,7 @@ const GAMES = (() => {
     field.className = 'field g-' + current;
     g.setup && g.setup();
     $('best').textContent = bestOf(current);
-    S.score = 0; setHud(g.hud0());
+    S.score = 0; S.pts = 0; setHud(g.hud0());
     overlay(`<h2>${g.icon} ${g.title}</h2><p><b>${s.name} · ${s.desc}</b><br>${g.rules}</p><button class="big-btn" data-act="start">시작! (스페이스 바)</button>`);
   }
   function overlay(html){
@@ -1011,7 +1018,7 @@ const GAMES = (() => {
   function start(){
     stop(false);
     const g = G[current];
-    Object.assign(S, {running:true, last:0, score:0, ok:0, ng:0, t0:Date.now()});
+    Object.assign(S, {running:true, last:0, score:0, pts:0, ok:0, ng:0, t0:Date.now()});
     $('overlay').hidden = true;
     g.start();
     setHud(g.hud());
@@ -1030,10 +1037,10 @@ const GAMES = (() => {
     G[current] && G[current].clear && G[current].clear();
     setTargets([]); hintKey = '';
     if (over && was){
-      const g = G[current], id = current, prev = bestOf(id), nb = S.score > prev;
-      if (nb){ try { localStorage.setItem('kb-best-' + id, S.score); } catch(e) {} $('best').textContent = S.score; }
-      overlay(`<h2>${nb ? '🏆 최고 기록!' : '게임 끝!'}</h2><p>${g.icon} ${g.unitText(S.score)}</p><button class="big-btn" data-act="start">다시 하기 (스페이스 바)</button>`);
-      if (nb && S.score > 0) confetti($('gamePanel'));
+      const g = G[current], id = current, prev = bestOf(id), val = shown(), nb = val > prev;
+      if (nb){ try { localStorage.setItem(bestKey(id), val); } catch(e) {} $('best').textContent = val; }
+      overlay(`<h2>${nb ? '🏆 최고 기록!' : '게임 끝!'}</h2><p>${g.points ? `점수 <b>${S.pts}점</b> · ` : ''}${g.icon} ${g.unitText(S.score)}${g.points && S.ng ? `<br><small>잘못 누른 키 ${S.ng}번 (-${S.ng * MISS}점)</small>` : ''}</p><button class="big-btn" data-act="start">다시 하기 (스페이스 바)</button>`);
+      if (nb && val > 0) confetti($('gamePanel'));
       const sec = Math.max(1, Math.round((Date.now() - S.t0) / 1000));
       const s = stageInfo();
       saveResult({activity:id, stage: g.words ? wordIdx : stageIdx, stageName: s.name + ' ' + s.desc, stars:0,
@@ -1050,12 +1057,13 @@ const GAMES = (() => {
 
   // ================= 🎈 풍선 터뜨리기 =================
   const balloon = {
-    id:'balloon', icon:'🎈', title:'풍선 터뜨리기', unit:'터뜨린 풍선',
-    rules:'풍선에 적힌 글자 키를 눌러 풍선을 터뜨려요.<br>풍선 3개를 놓치면 끝나요!',
+    id:'balloon', icon:'🎈', title:'풍선 터뜨리기', unit:'터뜨린 풍선', points:true,
+    rules:'풍선에 적힌 글자 키를 눌러 풍선을 터뜨려요. 맞히면 <b>+10점</b>, 잘못 누르면 <b>-5점</b>!<br>풍선 3개를 놓치면 끝나요!',
     unitText: n => `터뜨린 풍선 <b>${n}개</b>`,
     hud0(){ return '❤️❤️❤️'; },
     hud(){ return '❤️'.repeat(this.lives) + '🤍'.repeat(3 - this.lives); },
-    start(){ this.items = []; this.lives = 3; this.next = 0; },
+    setup(){ field.innerHTML = ''; },
+    start(){ this.setup(); this.items = []; this.lives = 3; this.next = 0; },
     clear(){ (this.items || []).forEach(b => b.el.remove()); this.items = []; field.querySelectorAll('.burst').forEach(x => x.remove()); },
     spawn(W, H){
       const keys = STAGES[stageIdx].keys, on = new Set(this.items.map(b => b.ch));
@@ -1087,12 +1095,12 @@ const GAMES = (() => {
     press(k){
       if (!k.ko) return;
       const hits = this.items.filter(b => !b.popped && b.id === k.id);
-      if (!hits.length){ S.ng++; wrongFlash(k.id); return; }
+      if (!hits.length){ S.ng++; wrongFlash(k.id); lose(); return; }
       const b = hits.reduce((a, c) => c.y < a.y ? c : a);   // 가장 위에 있는 풍선부터
       b.popped = true; b.el.classList.add('pop'); S.ok++;
       this.burst(b); popSound();
       setTimeout(() => this.remove(b), 330);
-      S.score++; setHud(this.hud());
+      S.score++; gain(); setHud(this.hud());
     },
     // 풍선이 터지는 효과: 조각이 사방으로 튀고, 고리가 퍼지고, "펑!"과 "+1"이 떠오르고, 줄은 떨어집니다
     burst(b){
@@ -1105,7 +1113,7 @@ const GAMES = (() => {
         const a = (i / 12) * Math.PI * 2 + Math.random() * 0.4, d = 45 + Math.random() * 35;
         html += `<span class="shard" style="--dx:${(Math.cos(a)*d).toFixed(1)}px;--dy:${(Math.sin(a)*d).toFixed(1)}px;--rot:${Math.round(Math.random()*540-270)}deg"></span>`;
       }
-      html += `<span class="string-fall"></span><span class="pow">${rand(['펑!','팡!','뻥!'])}</span><span class="plus1">+1</span>`;
+      html += `<span class="string-fall"></span><span class="pow">${rand(['펑!','팡!','뻥!'])}</span><span class="plus1">+${HIT}</span>`;
       fx.innerHTML = html; field.append(fx);
       setTimeout(() => fx.remove(), 900);
     },
@@ -1114,8 +1122,8 @@ const GAMES = (() => {
   // ================= 🔨 두더지 잡기 =================
   const MOLE_TIME = 60;
   const mole = {
-    id:'mole', icon:'🔨', title:'두더지 잡기', unit:'잡은 두더지',
-    rules:`두더지가 들고 있는 글자 키를 눌러 잡아요.<br>${MOLE_TIME}초 동안 몇 마리 잡을 수 있을까요?`,
+    id:'mole', icon:'🔨', title:'두더지 잡기', unit:'잡은 두더지', points:true,
+    rules:`두더지가 들고 있는 글자 키를 눌러 잡아요. 맞히면 <b>+10점</b>, 잘못 누르면 <b>-5점</b>!<br>${MOLE_TIME}초 동안 몇 점을 낼 수 있을까요?`,
     unitText: n => `잡은 두더지 <b>${n}마리</b>`,
     hud0(){ return `⏱ ${MOLE_TIME}초`; },
     hud(){ return `⏱ ${Math.max(0, Math.ceil(MOLE_TIME - (Date.now() - S.t0) / 1000))}초`; },
@@ -1156,11 +1164,11 @@ const GAMES = (() => {
     press(k){
       if (!k.ko) return;
       const h = this.holes.find(x => x.up && x.id === k.id);
-      if (!h){ S.ng++; wrongFlash(k.id); return; }
-      S.ok++; S.score++; setHud(this.hud());
+      if (!h){ S.ng++; wrongFlash(k.id); lose(); return; }
+      S.ok++; S.score++; gain(); setHud(this.hud());
       this.hide(h, true); popSound(600, 120);
       const r = h.el.getBoundingClientRect(), f = field.getBoundingClientRect();
-      floatText(r.left - f.left + r.width / 2, r.top - f.top + 10, rand(['뿅!','콩!','딱!']) + '<small>+1</small>', 'bonk-txt');
+      floatText(r.left - f.left + r.width / 2, r.top - f.top + 10, rand(['뿅!','콩!','딱!']) + `<small>+${HIT}</small>`, 'bonk-txt');
     },
   };
 
