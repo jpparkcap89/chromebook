@@ -4,7 +4,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const SHEET = ((window.KB_CONFIG || {}).SHEET_URL || '').trim();
 const ACT = {practice:'✋ 자리 연습', words:'📝 낱말 연습', balloon:'🎈 풍선', mole:'🔨 두더지', train:'🚂 낱말 기차'};
 const PRACTICE_N = 6, WORD_N = WORD_STAGES.length;
-let DATA = null, range = 'week', key = '', clsSel = 'all';
+let DATA = null, range = 'week', key = '', clsSel = ''; // '' = 아직 안 고름, 'g:1' = 1학년 전체, '1-3' = 한 반
 try { key = sessionStorage.getItem('kb-teacher-key') || ''; } catch(e) {}
 $('eyebrow').textContent = '👩‍🏫 ' + ((window.KB_CONFIG || {}).CLASS_NAME || 'TEACHER');
 
@@ -42,18 +42,20 @@ function inRange(t){
 const dayStr = t => { const d = new Date(t); return (d.getMonth()+1) + '/' + d.getDate(); };
 const stars = n => n ? '⭐'.repeat(n) : '<span class="off">·</span>';
 
+// 반 이름 앞 숫자로 학년을 나눕니다 (예: 2-3 → 2학년)
+const gradeOf = c => { const m = String(c).match(/^\s*(\d+)\s*[-학]/); return m ? m[1] : '기타'; };
+const selLabel = () => clsSel === 'all' ? '전체' : clsSel.startsWith('g:') ? (clsSel.slice(2) === '기타' ? '기타' : clsSel.slice(2) + '학년') : clsSel;
 function renderClasses(){
   const set = [...new Set([...(DATA.roster || []).map(s => s.cls), ...DATA.records.map(r => r.cls)].filter(Boolean))].sort();
-  if (clsSel !== 'all' && !set.includes(clsSel)) clsSel = 'all';
-  // 학년별로 한 줄씩: 반 이름 앞 숫자로 학년을 나눕니다 (예: 2-3 → 2학년)
-  const btn = c => `<button class="stage" data-cls="${esc(c)}" aria-pressed="${c === clsSel}">${c === 'all' ? '🏫 모든 반' : esc(c)}</button>`;
-  const gradeOf = c => { const m = String(c).match(/^\s*(\d+)\s*[-학]/); return m ? m[1] : '기타'; };
+  if (set.length <= 1){ clsSel = 'all'; $('tClasses').innerHTML = ''; return; }
   const grades = [...new Set(set.map(gradeOf))].sort((a,b) => (a === '기타') - (b === '기타') || a - b);
-  $('tClasses').innerHTML = set.length > 1 ? `<div class="t-grade-row"><span class="t-grade-lbl">전체</span>${btn('all')}</div>` +
-    grades.map(g => `<div class="t-grade-row"><span class="t-grade-lbl">${g === '기타' ? '기타' : esc(g) + '학년'}</span>${set.filter(c => gradeOf(c) === g).map(btn).join('')}</div>`).join('') : '';
+  if (clsSel === 'all' || (clsSel && !clsSel.startsWith('g:') && !set.includes(clsSel)) || (clsSel.startsWith('g:') && !grades.includes(clsSel.slice(2)))) clsSel = '';
+  // 학년별로 한 줄씩: 학년 버튼 = 그 학년 전체, 반 버튼 = 그 반만
+  const btn = (v, label, cls) => `<button class="stage${cls ? ' ' + cls : ''}" data-cls="${esc(v)}" aria-pressed="${v === clsSel}">${esc(label)}</button>`;
+  $('tClasses').innerHTML = grades.map(g => `<div class="t-grade-row">${btn('g:' + g, g === '기타' ? '기타' : g + '학년', 't-grade-btn')}${set.filter(c => gradeOf(c) === g).map(c => btn(c, c)).join('')}</div>`).join('');
   $('tClasses').querySelectorAll('[data-cls]').forEach(b => b.onclick = () => { clsSel = b.dataset.cls; render(); });
 }
-const inCls = c => clsSel === 'all' || String(c) === clsSel;
+const inCls = c => clsSel === 'all' || (clsSel.startsWith('g:') ? gradeOf(c) === clsSel.slice(2) : !!clsSel && String(c) === clsSel);
 function summarize(){
   const recs = DATA.records.filter(r => inRange(r.time) && inCls(r.cls));
   const people = new Map();
@@ -81,6 +83,12 @@ function summarize(){
 
 function render(){
   renderClasses();
+  // 처음에는 아무것도 보이지 않게: 학년이나 반을 고르면 기록이 나옵니다
+  const none = !clsSel, tablePanel = $('tTable').closest('.panel');
+  let empty = $('tEmpty');
+  if (!empty){ empty = document.createElement('div'); empty.id = 'tEmpty'; empty.className = 'panel t-empty'; empty.innerHTML = '<span>👆</span><b>학년이나 반을 골라 주세요</b><small>학년을 누르면 그 학년 전체, 반을 누르면 그 반 기록이 나와요</small>'; $('tKpis').before(empty); }
+  empty.hidden = !none; $('tKpis').hidden = none; tablePanel.hidden = none; $('csvBtn').disabled = none; $('pdfBtn').disabled = none;
+  if (none){ $('tDetail').hidden = true; window._rows = null; window._recs = null; return; }
   const {recs, rows} = summarize();
   const active = rows.filter(r => r.recs.length);
   const accAll = recs.filter(r => r.activity === 'practice' || r.activity === 'words').map(r => +r.acc);
@@ -119,7 +127,8 @@ function detail(r){
 }
 
 $('csvBtn').onclick = () => {
-  const recs = window._recs || [];
+  if (!window._recs) return;
+  const recs = window._recs;
   const cols = ['time','cls','num','name','activity','stage','stageName','stars','acc','sec','score','cpm'];
   const head = ['시간','학급','번호','이름','활동','단계','단계 이름','별','정확도','걸린 시간(초)','점수','분당 타수'];
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
@@ -164,7 +173,7 @@ function buildReport(){
   const avgAcc = accs.length ? Math.round(accs.reduce((a,b) => a+b, 0) / accs.length) : null;
   const days = new Set(recs.map(r => new Date(r.time).toDateString())).size;
   const now = new Date();
-  const clsName = clsSel === 'all' ? ([...new Set(rows.map(r => r.cls).filter(Boolean))].join(' · ') || '우리 반') : clsSel;
+  const clsName = clsSel === 'all' ? ([...new Set(rows.map(r => r.cls).filter(Boolean))].join(' · ') || '우리 반') : selLabel();
   const starTxt = n => n ? '★'.repeat(n) + '<span class="r-off">' + '★'.repeat(3 - n) + '</span>' : '<span class="r-off">·</span>';
   const topStage = arr => { let t = 0; arr.forEach((s, i) => { if (s >= 2) t = i + 1; }); return t; };
   // 단계별 도달(별 2개 이상) 학생 수
@@ -232,8 +241,8 @@ $('pdfBtn').onclick = () => {
   if (!window._rows) return;
   buildReport();
   const prev = document.title, now = new Date();
-  document.title = `키보드연습_결과_${clsSel === 'all' ? '전체' : clsSel}_${now.getMonth()+1}월${now.getDate()}일`;
+  document.title = `키보드연습_결과_${selLabel()}_${now.getMonth()+1}월${now.getDate()}일`;
   setTimeout(() => { window.print(); document.title = prev; }, 120);
 };
 // 주소 끝에 ?demo=report 를 붙이면 예시 데이터로 보고서 미리 보기 (확인용)
-if (/demo=report/.test(location.search)){ $('demoBtn').click(); document.querySelector('[data-range=all]').click(); buildReport(); document.body.classList.add('show-report'); }
+if (/demo=report/.test(location.search)){ $('demoBtn').click(); const g = document.querySelector('.t-grade-btn'); if (g) g.click(); document.querySelector('[data-range=all]').click(); buildReport(); document.body.classList.add('show-report'); }
