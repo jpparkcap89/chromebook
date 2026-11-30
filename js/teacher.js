@@ -14,6 +14,9 @@ async function load(){
     const r = await fetch(SHEET + (SHEET.includes('?') ? '&' : '?') + 'action=records&key=' + encodeURIComponent(key));
     const j = await r.json();
     if (j.error === 'key'){ $('tLoginMsg').innerHTML = '❌ 암호가 맞지 않아요. 다시 넣어 주세요.'; key = ''; return; }
+    // 예전에 시트가 날짜로 바꿔 저장한 학급(예: 1-5 → 2026년 1월 5일)을 다시 '1-5'로 되돌립니다
+    const fixCls = c => { const s = String(c ?? '').replace(/^'+/, ''); if (/^[A-Z][a-z]{2} [A-Z][a-z]{2} \d{1,2} \d{4}/.test(s) || /^\d{4}-\d{2}-\d{2}T/.test(s)){ const d = new Date(s); if (!isNaN(d)) return (d.getMonth() + 1) + '-' + d.getDate(); } return s; };
+    (j.records || []).forEach(r => r.cls = fixCls(r.cls)); (j.roster || []).forEach(r => r.cls = fixCls(r.cls));
     DATA = j;
     try { sessionStorage.setItem('kb-teacher-key', key); } catch(e) {}
     $('tLogin').hidden = true; $('tMain').hidden = false;
