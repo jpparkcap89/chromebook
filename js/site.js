@@ -303,7 +303,9 @@ const REC = (() => {
     try {
       while (queue.length){
         // text/plain + no-cors: Apps Script가 받을 수 있는 가장 단순한 방법(미리 묻는 요청이 없음)
-        await fetch(SHEET, {method:'POST', mode:'no-cors', body: JSON.stringify(queue[0])});
+        // 학급(예: 1-5)이 시트에서 날짜로 바뀌지 않도록 앞에 ' 를 붙여 글자로 저장합니다
+        const row = {...queue[0]}; if (row.cls) row.cls = "'" + String(row.cls).replace(/^'+/, '');
+        await fetch(SHEET, {method:'POST', mode:'no-cors', body: JSON.stringify(row)});
         queue.shift(); save(KEY_QUEUE, queue);
       }
     } catch(e) { /* 인터넷이 끊기면 다음에 다시 */ }
