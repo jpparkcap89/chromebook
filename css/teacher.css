@@ -1,8 +1,28 @@
 /* 선생님 화면 */
 body.teacher main{max-width:1200px}
 .hero .sub a{color:var(--primary);text-decoration:none;font-weight:650}
-.t-login{max-width:560px;margin:10px auto;text-align:center}
-.t-login h2{font-size:24px;font-weight:850;margin:0}
+.t-back{position:fixed;top:14px;left:16px;z-index:50;font-weight:750;font-size:15px;color:var(--primary);text-decoration:none;padding:9px 16px;border-radius:999px;
+  background:rgba(255,255,255,.85);backdrop-filter:blur(10px);border:1px solid rgba(59,99,246,.16);box-shadow:var(--shadow-sm);transition:transform .15s}
+.t-back:hover{transform:translateY(-2px)}
+body.teacher .hero{margin-bottom:22px}
+.t-login{max-width:480px;margin:10px auto 40px;text-align:center;padding:38px 40px 30px}
+.t-lock{width:72px;height:72px;margin:0 auto 14px;border-radius:22px;display:grid;place-items:center;font-size:36px;
+  background:linear-gradient(135deg,rgba(59,99,246,.14),rgba(56,189,248,.18));box-shadow:inset 0 0 0 1px rgba(59,99,246,.12)}
+.t-login h2{font-size:26px;font-weight:850;margin:0 0 22px;letter-spacing:-.02em}
+.t-login #tLoginMsg{margin:-8px 0 18px;font-size:15px;line-height:1.55}
+.t-login #tLoginMsg:empty{display:none}
+.t-form{display:flex;gap:10px;align-items:stretch}
+.t-form input{flex:1 1 auto;min-width:0;font-family:var(--font);font-size:17px;padding:0 18px;height:54px;border-radius:16px;border:1.5px solid rgba(59,99,246,.2);
+  background:#fff;color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s}
+.t-form input::placeholder{color:#a3acbf}
+.t-form input:focus{border-color:var(--primary);box-shadow:0 0 0 4px rgba(59,99,246,.15)}
+.t-form .big-btn{height:54px;padding:0 24px;border-radius:16px;white-space:nowrap;margin:0;flex:none}
+.t-or{display:flex;align-items:center;gap:12px;margin:22px 0 14px;color:var(--muted);font-size:13px}
+.t-or::before,.t-or::after{content:"";flex:1;height:1px;background:rgba(15,23,42,.1)}
+.t-demo{font-family:var(--font);width:100%;height:50px;border-radius:16px;border:1.5px dashed rgba(59,99,246,.3);background:rgba(59,99,246,.05);
+  color:var(--primary);font-size:16px;font-weight:750;cursor:pointer;transition:background .15s}
+.t-demo:hover{background:rgba(59,99,246,.1)}
+@media (max-width:520px){ .t-login{padding:30px 22px 24px} .t-form{flex-direction:column} }
 .t-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
 .t-filters,.t-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .t-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
@@ -92,3 +112,4 @@ body.show-report .r-page{background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.12);m
 .care{background:linear-gradient(180deg,#f3fbf9,#fff)}
 .r-tips{background:linear-gradient(180deg,#f3f6ff,#fff)}
 .r-foot{position:absolute;left:13mm;right:13mm;bottom:8mm;font-size:7.5pt;color:#98a2b3;text-align:center;border-top:1px solid #edf0f6;padding-top:2mm}
+@media (max-width:600px){ body.teacher main{padding-top:62px} }
