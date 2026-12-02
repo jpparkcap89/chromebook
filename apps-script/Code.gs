@@ -1,6 +1,7 @@
 /**
  * 크롬북 키보드 교실 — 구글 시트 연결 스크립트
- * 시트 메뉴 [확장 프로그램 → Apps Script]에 이 내용을 통째로 붙여 넣고 저장한 뒤,
+ * script.google.com 에서 새 프로젝트를 만들어 이 내용을 통째로 붙여 넣고,
+ * 아래 SHEET_ID에 기록을 모을 구글 시트의 ID를 적은 뒤
  * [배포 → 새 배포 → 웹 앱]으로 배포하세요. (자세한 방법: 설정안내.md)
  *
  * 시트 탭
@@ -8,10 +9,21 @@
  *  - 기록: 학생 연습 결과가 한 줄씩 쌓입니다 (자동)
  */
 
+// ★ 기록을 모을 구글 시트의 ID
+// 시트 주소 https://docs.google.com/spreadsheets/d/【이 부분】/edit 을 따옴표 안에 붙여 넣으세요.
+// 비워 두면 이 스크립트가 붙어 있는 시트(시트 → 확장 프로그램 → Apps Script로 연 경우)를 씁니다.
+const SHEET_ID = '';
+
+let ss__ = null;
+function ss_() {
+  if (!ss__) ss__ = SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
+  return ss__;
+}
+
 // ★ 선생님 화면 암호는 시트의 '설정' 탭 B2 칸에 있습니다. 그 칸을 고치면 바로 바뀝니다.
 //   (setup()을 처음 실행하면 무작위 암호가 들어갑니다.)
 function teacherKey_() {
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('설정');
+  const sh = ss_().getSheetByName('설정');
   const v = sh ? String(sh.getRange('B2').getValue()).trim() : '';
   return v.length >= 4 ? v : null;   // 암호가 없거나 너무 짧으면 선생님 화면을 막습니다
 }
@@ -21,7 +33,7 @@ const RECORD_HEADERS = ['시간', '학급', '번호', '이름', '활동', '단�
 const ACTIVITIES = ['practice', 'words', 'balloon', 'mole', 'train'];
 
 function sheet_(name, headers) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = ss_();
   let sh = ss.getSheetByName(name);
   if (!sh) {
     sh = ss.insertSheet(name);
@@ -42,8 +54,8 @@ function setup() {
     s.getRange('A2:B2').setValues([['선생님 암호', 'kb-' + Utilities.getUuid().slice(0, 8)]]);
     s.getRange('A3').setValue('↑ 선생님 화면(teacher.html)에 들어갈 때 쓰는 암호입니다. 원하는 암호로 바꿔도 됩니다.');
   }
-  const blank = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('시트1');
-  if (blank && blank.getLastRow() === 0) SpreadsheetApp.getActiveSpreadsheet().deleteSheet(blank);
+  const blank = ss_().getSheetByName('시트1');
+  if (blank && blank.getLastRow() === 0) ss_().deleteSheet(blank);
 }
 
 function json_(o) {
@@ -62,7 +74,7 @@ function text_(v, max) {
 }
 // 이미 날짜로 바뀐 학급은 '1-5' 모양으로 되돌려 읽기
 function cls_(v) {
-  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'M-d');
+  if (v instanceof Date) return Utilities.formatDate(v, ss_().getSpreadsheetTimeZone(), 'M-d');
   return String(v).replace(/^'+/, '');
 }
 function num_(v, lo, hi) {
@@ -134,5 +146,5 @@ function doGet(e) {
       .map(function (r) { return { cls: cls_(r[0]), num: r[1], name: String(r[2]) }; });
     return json_({ records: rows, roster: roster });
   }
-  return json_({ ok: true, hello: '크롬북 키보드 교실' });
+  return json_({ ok: true, hello: '크롬북 키보드 교실', sheet: ss_().getName() });
 }
