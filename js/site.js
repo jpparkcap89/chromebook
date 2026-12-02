@@ -329,10 +329,49 @@ const REC = (() => {
     })();
   }
 
+  // ---------- 다른 기기에서 한 기록도 불러와 합치기 ----------
+  // 구글 시트에 쌓인 내 기록을 받아 이 크롬북의 기록과 합칩니다 (별·점수는 더 높은 값, 배지는 먼저 받은 날)
+  const dayOf = t => { const d = new Date(t); if (isNaN(d)) return null;
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+  let syncP = null, syncedFor = null;
+  function syncMine(){
+    if (!SHEET || !me || me.guest) return Promise.resolve(false);
+    const id = idOf(me);
+    if (syncedFor === id) return syncP;
+    syncedFor = id;
+    return syncP = (async () => {
+      try {
+        const q = new URLSearchParams({action:'mine', cls: me.cls || '', num: me.num, name: me.name});
+        const j = await (await fetch(SHEET + (SHEET.includes('?') ? '&' : '?') + q)).json();
+        if (!Array.isArray(j.records) || !j.records.length || idOf(me) !== id) return false;
+        // 시트 기록을 시간 순서로 다시 쌓아 봅니다
+        const s = blank();
+        j.records.slice().sort((a,b) => String(a.time).localeCompare(String(b.time))).forEach(x => {
+          const d = dayOf(x.time) || today(), stage = +x.stage, stars = +x.stars || 0, score = +x.score || 0;
+          s.sessions++; if (!s.days.includes(d)) s.days.push(d);
+          if (x.activity === 'practice') s.practice[stage] = Math.max(s.practice[stage] || 0, stars);
+          else if (x.activity === 'words') s.words[stage] = Math.max(s.words[stage] || 0, stars);
+          else if (x.activity) s.games[x.activity] = Math.max(s.games[x.activity] || 0, score);
+          if (+x.acc === 100 && (x.activity === 'practice' || x.activity === 'words')) s.perfect++;
+          BADGES.forEach(b => { if (!s.badges[b.id] && b.test(s)) s.badges[b.id] = d; });
+        });
+        const r = mine(), before = JSON.stringify(r);
+        const maxMap = (a, b) => { for (const k in b) a[k] = Math.max(a[k] || 0, b[k] || 0); };
+        maxMap(r.practice, s.practice); maxMap(r.words, s.words); maxMap(r.games, s.games);
+        r.days = [...new Set([...r.days, ...s.days])].sort();
+        r.sessions = Math.max(r.sessions, s.sessions); r.perfect = Math.max(r.perfect, s.perfect);
+        for (const k in s.badges) if (!r.badges[k] || s.badges[k] < r.badges[k]) r.badges[k] = s.badges[k];
+        BADGES.forEach(b => { if (!r.badges[b.id] && b.test(r)) r.badges[b.id] = today(); });
+        if (JSON.stringify(r) === before) return false;
+        save(KEY_STORE, store); return true;
+      } catch(e) { syncedFor = null; return false; }
+    })();
+  }
+
   return {
-    SHEET, BADGES, streak, today,
+    SHEET, BADGES, streak, today, syncMine,
     get me(){ return me; },
-    setMe(v){ me = v; save(KEY_ME, v); },
+    setMe(v){ me = v; save(KEY_ME, v); syncedFor = null; },
     mine, record, roster, flush,
     pending: () => queue.length,
   };
@@ -650,6 +689,8 @@ function renderRecords(){
     </div>
     <div class="panel"><h3>🏅 내 배지</h3><div class="badges">${REC.BADGES.map(b => `<div class="badge ${r.badges[b.id] ? 'got' : ''}" title="${b.desc}">
       <span class="b-ic">${b.icon}</span><b>${b.name}</b><small>${r.badges[b.id] ? r.badges[b.id].slice(5).replace('-', '월 ') + '일' : b.desc}</small></div>`).join('')}</div></div>`;
+  // 다른 크롬북에서 한 기록도 시트에서 불러와 합친 뒤, 바뀐 게 있으면 다시 그립니다
+  REC.syncMine().then(changed => { if (changed && mode === 'records' && REC.mine() === r) renderRecords(); });
 }
 
 // ================= 학생 고르기 =================
