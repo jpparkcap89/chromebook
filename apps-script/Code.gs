@@ -101,6 +101,7 @@ function doPost(e) {
 }
 
 /** ?action=roster → 명단 (학생 화면)
+ *  ?action=mine&cls=&num=&name= → 그 학생의 기록 (학생 '내 기록' 화면)
  *  ?action=records&key=암호 → 모든 기록 (선생님 화면) */
 function doGet(e) {
   const p = (e && e.parameter) || {};
@@ -109,6 +110,17 @@ function doGet(e) {
       .filter(function (r) { return r[0] !== '' && r[1] !== '' && r[2] !== ''; })
       .map(function (r) { return { cls: cls_(r[0]), num: r[1], name: String(r[2]) }; });
     return json_({ roster: rows });
+  }
+  if (p.action === 'mine') {
+    // 학생 한 명의 기록만 (다른 기기에서 연습한 별·점수도 '내 기록'에 보이도록)
+    const cls = cls_(p.cls || ''), num = Number(p.num), name = String(p.name || '').trim();
+    if (!name || !isFinite(num)) return json_({ records: [] });
+    const mine = sheet_('기록', RECORD_HEADERS).getDataRange().getValues().slice(1)
+      .filter(function (r) { return Number(r[2]) === num && String(r[3]).trim() === name && cls_(r[1]) === cls; })
+      .map(function (r) {
+        return { time: r[0] instanceof Date ? r[0].toISOString() : r[0], activity: r[4], stage: r[5], stars: r[7], acc: r[8], score: r[10] };
+      });
+    return json_({ records: mine });
   }
   if (p.action === 'records') {
     const k = teacherKey_();
