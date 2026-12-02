@@ -123,3 +123,21 @@ body.show-report .r-page{background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.12);m
 .t-empty b{font-size:22px;font-weight:850}
 .t-empty small{color:var(--muted);font-size:15px}
 .t-actions .toggle:disabled{opacity:.45;cursor:not-allowed}
+
+/* 구글 시트 연결 */
+.t-link{font-family:var(--font);margin-top:14px;background:none;border:0;color:var(--muted);font-size:14px;font-weight:650;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.t-link:hover{color:var(--primary)}
+.t-setup{max-width:560px;text-align:left}
+.t-setup .t-lock,.t-setup h2{text-align:center}
+.t-setup .t-lock{margin-left:auto;margin-right:auto}
+.t-status{text-align:center;margin:-10px 0 18px;font-size:15px;line-height:1.55}
+.t-sform{display:flex;flex-direction:column;gap:14px}
+.t-sform label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px}
+.t-sform label small{font-weight:400;color:var(--muted)}
+.t-sform input{font-family:var(--font);font-size:16px;padding:0 16px;height:50px;border-radius:14px;border:1.5px solid rgba(59,99,246,.2);background:#fff;color:var(--ink);outline:none}
+.t-sform input:focus{border-color:var(--primary);box-shadow:0 0 0 4px rgba(59,99,246,.15)}
+.t-sform .big-btn{height:52px;border-radius:16px;margin:4px 0 0}
+.t-msg{margin:0;font-size:15px;line-height:1.5}
+.t-msg:empty{display:none}
+.t-help{margin:18px 0 0;padding-left:20px;color:var(--muted);font-size:14px;line-height:1.7}
+.t-setup .t-link{display:block;margin:14px auto 0}

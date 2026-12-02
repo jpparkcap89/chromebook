@@ -13,6 +13,7 @@ async function load(){
   try {
     const r = await fetch(SHEET + (SHEET.includes('?') ? '&' : '?') + 'action=records&key=' + encodeURIComponent(key));
     const j = await r.json();
+    if (j.error === 'nosheet'){ $('tLoginMsg').innerHTML = '⚠️ 아직 구글 시트가 연결되지 않았어요.'; showSetup(true); return; }
     if (j.error === 'key'){ $('tLoginMsg').innerHTML = '❌ 암호가 맞지 않아요. 다시 넣어 주세요.'; key = ''; return; }
     // 예전에 시트가 날짜로 바꿔 저장한 학급(예: 1-5 → 2026년 1월 5일)을 다시 '1-5'로 되돌립니다
     const fixCls = c => { const s = String(c ?? '').replace(/^'+/, ''); if (/^[A-Z][a-z]{2} [A-Z][a-z]{2} \d{1,2} \d{4}/.test(s) || /^\d{4}-\d{2}-\d{2}T/.test(s)){ const d = new Date(s); if (!isNaN(d)) return (d.getMonth() + 1) + '-' + d.getDate(); } return s; };
@@ -35,6 +36,59 @@ document.querySelectorAll('[data-range]').forEach(b => b.onclick = () => {
   render();
 });
 if (SHEET && key) load();
+
+// ---------- 구글 시트 연결 (관리자) ----------
+let STATUS = null;
+const api = q => fetch(SHEET + (SHEET.includes('?') ? '&' : '?') + new URLSearchParams(q)).then(r => r.json());
+function showSetup(on){
+  $('tSetup').hidden = !on;
+  $('tLogin').hidden = on || !!DATA;
+  $('tMain').hidden = on || !DATA;
+  if (on) refreshStatus();
+}
+async function refreshStatus(){
+  if (!SHEET){ $('sStatus').innerHTML = '❌ 먼저 Apps Script 웹 앱을 배포하고 그 주소를 <b>js/config.js</b>의 SHEET_URL에 넣어 주세요.'; return; }
+  try {
+    STATUS = await api({action:'status'});
+    $('sStatus').innerHTML = STATUS.connected ? `✅ 지금 연결된 시트: <b>${esc(STATUS.sheet)}</b>` : '⚠️ 아직 연결된 시트가 없어요. 아래에 시트 ID를 넣어 주세요.';
+    // 처음(암호 없음): 새 암호를 꼭 정하게
+    $('sKeyRow').hidden = !STATUS.hasKey;
+    $('sNewHint').textContent = STATUS.hasKey ? '(바꿀 때만 입력)' : '(처음 한 번 정해 주세요 · 기록 보기에도 써요)';
+    $('sNew').required = !STATUS.hasKey;
+    $('sId').required = !STATUS.connected;
+    if (STATUS.hasKey && key && !$('sKey').value) $('sKey').value = key;
+  } catch(e) {
+    $('sStatus').innerHTML = '❌ 웹 앱에 연결하지 못했어요. 배포(액세스: 모든 사용자)와 SHEET_URL을 확인해 주세요.';
+  }
+}
+const ERR = {
+  key:'❌ 관리자 암호가 맞지 않아요.',
+  newkey:'❌ 새 관리자 암호를 4자 이상으로 정해 주세요.',
+  id:'❌ 시트 ID를 찾지 못했어요. 시트 주소를 그대로 붙여 넣어 보세요.',
+  access:'❌ 그 시트를 열 수 없어요. 웹 앱을 배포한 구글 계정에 시트 <b>편집 권한</b>이 있는지 확인해 주세요.',
+};
+$('sForm').onsubmit = async e => {
+  e.preventDefault();
+  if (!SHEET) return refreshStatus();
+  const id = $('sId').value.trim(), nk = $('sNew').value.trim();
+  if (!id && !nk){ $('sMsg').textContent = '바꿀 내용(시트 ID나 새 암호)을 넣어 주세요.'; return; }
+  $('sMsg').textContent = '연결하는 중… (처음엔 10초쯤 걸릴 수 있어요)';
+  try {
+    const j = await api({action:'connect', key:$('sKey').value, id, newKey:nk});
+    if (j.error){ $('sMsg').innerHTML = ERR[j.error] || '❌ 연결하지 못했어요.'; return; }
+    if (nk || !STATUS.hasKey) key = nk || $('sKey').value;
+    else key = $('sKey').value;
+    try { sessionStorage.setItem('kb-teacher-key', key); } catch(e) {}
+    $('sId').value = ''; $('sNew').value = '';
+    $('sMsg').innerHTML = j.sheet ? `✅ <b>${esc(j.sheet)}</b> 시트에 연결했어요. 명단 탭에 우리 반 학생을 적어 주세요.` + (j.url ? ` <a href="${esc(j.url)}" target="_blank" rel="noopener">시트 열기 ↗</a>` : '') : '✅ 저장했어요.';
+    DATA = null;
+    refreshStatus();
+  } catch(e) { $('sMsg').textContent = '❌ 웹 앱에 연결하지 못했어요.'; }
+};
+$('setupOpen').onclick = $('setupBtn').onclick = () => showSetup(true);
+$('setupClose').onclick = () => { showSetup(false); if (!DATA && SHEET && key) load(); };
+// 아직 시트가 연결되지 않았으면 연결 화면부터 보여 줍니다
+if (SHEET && !key) api({action:'status'}).then(st => { if (!st.connected || !st.hasKey) showSetup(true); }).catch(() => {});
 
 function inRange(t){
   if (range === 'all') return true;
