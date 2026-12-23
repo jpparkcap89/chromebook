@@ -531,6 +531,7 @@ function makeSeq(keys, n){
   return out;
 }
 function startPractice(){
+  clearConfetti();
   clearInterval(P.timer);
   Object.assign(P, {seq:makeSeq(STAGES[stageIdx].keys, LEN), i:0, ok:0, ng:0, t0:0, timer:0, done:false});
   $('result').hidden = true; $('practiceBody').hidden = false;
@@ -595,6 +596,7 @@ function pick(list, n){
   return a.slice(0, n);
 }
 function startWords(){
+  clearConfetti();
   clearInterval(W.timer);
   const st = WORD_STAGES[wordIdx];
   Object.assign(W, {list:pick(st.list, st.count), idx:0, ok:0, ng:0, t0:0, timer:0, done:false});
@@ -887,7 +889,13 @@ const toast = (() => {
 
 // ================= 축하 색종이 (Lucian UX/UI Prompt #093 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#093) =================
 let cfRaf = 0;
+// 색종이 그림판을 모두 치움 (멈춘 채 남아 글자를 가리는 잔상 방지)
+function clearConfetti(){
+  cancelAnimationFrame(cfRaf);
+  document.querySelectorAll('canvas.confetti').forEach(x => x.remove());
+}
 function confetti(host){
+  clearConfetti();
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const cv = document.createElement('canvas'); cv.className = 'confetti'; cv.setAttribute('aria-hidden', 'true');
   host.appendChild(cv);
@@ -900,7 +908,6 @@ function confetti(host){
     ps.push({ x: Wd / 2 + (Math.random() - 0.5) * 40, y: 60, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6, vr: (Math.random() - 0.5) * 14, w: 5 + Math.random() * 5, h: 8 + Math.random() * 6, col: COLORS[i % COLORS.length], t: 0, life: 1.6 + Math.random() * 0.9 });
   }
   let last = performance.now();
-  cancelAnimationFrame(cfRaf);
   (function f(now){
     if (!cv.isConnected) return;
     const dt = Math.min(0.033, (now - last) / 1000); let alive = 0; last = now;
@@ -942,6 +949,7 @@ const SUB = {
   records:'내가 모은 <strong>별과 배지</strong>를 볼 수 있어요.' };
 function setMode(m){
   if (mode === 'game') GAMES.stop(false);
+  clearConfetti();
   clearInterval(P.timer); clearInterval(W.timer);
   mode = m;
   document.body.className = 'mode-' + m;
@@ -1078,6 +1086,7 @@ const GAMES = (() => {
   }
   function start(){
     stop(false);
+    clearConfetti();
     const g = G[current];
     Object.assign(S, {running:true, last:0, score:0, pts:0, combo:0, maxCombo:0, ok:0, ng:0, t0:Date.now()});
     $('overlay').hidden = true;
